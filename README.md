@@ -1,6 +1,6 @@
 # GigScore — Alternative Credit Scoring for Gig Workers
 
-**Live demo:** _add your GitHub Pages link here after deploying_
+**Live demo:** https://saishanmukhiangara.github.io/Gig-Score/
 
 ## The problem
 

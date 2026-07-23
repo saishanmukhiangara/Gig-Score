@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GigScore — Alternative Credit Scoring for Gig Workers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#12161D;
+    --surface:#1B2129;
+    --surface-2:#232B35;
+    --hairline:#323B47;
+    --text:#EDEAE3;
+    --muted:#8B93A1;
+    --marigold:#E8A33D;
+    --teal:#3AA07E;
+    --red:#D2564B;
+    --mono:'IBM Plex Mono', monospace;
+    --sans:'IBM Plex Sans', sans-serif;
+    --display:'Space Grotesk', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:var(--sans);
+    padding:32px 20px 80px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+
+  header{margin-bottom:28px;}
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--marigold);
+    margin:0 0 8px;
+  }
+  h1{
+    font-family:var(--display);
+    font-size:clamp(28px,4vw,40px);
+    margin:0 0 10px;
+    font-weight:700;
+  }
+  .subtitle{color:var(--muted);max-width:640px;line-height:1.5;font-size:15px;}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0;}
+  .tab{
+    font-family:var(--mono);
+    font-size:13px;
+    background:var(--surface);
+    border:1px solid var(--hairline);
+    color:var(--muted);
+    padding:9px 16px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:.15s;
+  }
+  .tab:hover{border-color:var(--marigold);color:var(--text);}
+  .tab.active{background:var(--marigold);border-color:var(--marigold);color:#1B1400;font-weight:600;}
+
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:20px;margin-bottom:20px;}
+  @media (max-width:760px){.grid{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--hairline);
+    border-radius:14px;
+    padding:22px;
+  }
+  .card h2{
+    font-family:var(--display);
+    font-size:14px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--muted);
+    margin:0 0 16px;
+    font-weight:600;
+  }
+
+  /* gauge */
+  .gauge-card{display:flex;flex-direction:column;align-items:center;text-align:center;}
+  .band-pill{
+    font-family:var(--mono);
+    font-size:12px;
+    padding:4px 12px;
+    border-radius:999px;
+    margin-top:10px;
+    font-weight:600;
+  }
+  .band-Prime{background:rgba(58,160,126,.18);color:var(--teal);}
+  .band-Near-prime{background:rgba(232,163,61,.18);color:var(--marigold);}
+  .band-Sub-prime{background:rgba(210,86,75,.15);color:#E8877E;}
+  .band-High-risk{background:rgba(210,86,75,.25);color:#F0A199;}
+
+  .score-num{font-family:var(--mono);font-size:44px;font-weight:700;margin-top:-56px;}
+  .score-range{font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;width:220px;margin-top:4px;}
+
+  .loan-panel{margin-top:18px;width:100%;border-top:1px solid var(--hairline);padding-top:16px;}
+  .loan-row{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;color:var(--muted);}
+  .loan-row b{color:var(--text);font-family:var(--mono);}
+
+  /* factors */
+  .factor{margin-bottom:16px;}
+  .factor:last-child{margin-bottom:0;}
+  .factor-top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px;}
+  .factor-name{font-weight:600;}
+  .factor-score{font-family:var(--mono);color:var(--marigold);}
+  .bar-track{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--marigold));border-radius:3px;}
+  .factor-detail{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.4;}
+
+  /* chart */
+  .chart-card{margin-bottom:20px;}
+  svg text{font-family:var(--mono);fill:var(--muted);}
+
+  /* lender checker */
+  .checker-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+  input[type=text]{
+    flex:1;min-width:200px;
+    background:var(--surface-2);
+    border:1px solid var(--hairline);
+    color:var(--text);
+    padding:11px 14px;
+    border-radius:8px;
+    font-family:var(--sans);
+    font-size:14px;
+  }
+  input[type=text]:focus{outline:none;border-color:var(--marigold);}
+  button.primary{
+    background:var(--marigold);
+    color:#1B1400;
+    border:none;
+    padding:11px 20px;
+    border-radius:8px;
+    font-weight:600;
+    cursor:pointer;
+    font-family:var(--sans);
+    font-size:14px;
+  }
+  button.primary:hover{filter:brightness(1.06);}
+  button.secondary{
+    background:transparent;
+    color:var(--muted);
+    border:1px solid var(--hairline);
+    padding:11px 20px;
+    border-radius:8px;
+    font-weight:600;
+    cursor:pointer;
+    font-family:var(--sans);
+    font-size:14px;
+  }
+  button.secondary:hover{color:var(--text);border-color:var(--marigold);}
+
+  .edit-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;}
+  .edit-field{display:flex;flex-direction:column;gap:5px;}
+  .edit-field label{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;}
+  .edit-field input{
+    width:90px;
+    background:var(--surface-2);
+    border:1px solid var(--hairline);
+    color:var(--text);
+    padding:8px 10px;
+    border-radius:7px;
+    font-family:var(--mono);
+    font-size:13px;
+  }
+  .edit-field input:focus{outline:none;border-color:var(--marigold);}
+  .flags{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px;}
+  .flag-label{
+    font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;
+  }
+  .verdict{
+    border-radius:10px;
+    padding:16px;
+    font-size:13.5px;
+    line-height:1.5;
+    display:none;
+  }
+  .verdict.show{display:block;}
+  .verdict-verified{background:rgba(58,160,126,.12);border:1px solid rgba(58,160,126,.35);}
+  .verdict-suspicious{background:rgba(210,86,75,.12);border:1px solid rgba(210,86,75,.35);}
+  .verdict-unverified{background:rgba(232,163,61,.1);border:1px solid rgba(232,163,61,.3);}
+  .verdict-title{font-family:var(--mono);font-weight:600;text-transform:uppercase;font-size:12px;letter-spacing:.06em;margin-bottom:6px;}
+  .risk-tag{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;margin-left:8px;}
+  .risk-low{background:rgba(58,160,126,.2);color:var(--teal);}
+  .risk-medium{background:rgba(232,163,61,.2);color:var(--marigold);}
+  .risk-high{background:rgba(210,86,75,.25);color:#F0A199;}
+
+  footer{margin-top:30px;color:var(--muted);font-size:12.5px;line-height:1.6;border-top:1px solid var(--hairline);padding-top:18px;}
+  footer b{color:var(--text);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Alternative credit scoring · synthetic data demo</p>
+    <h1>GigScore</h1>
+    <p class="subtitle">Most gig workers are "credit invisible" — no payslip, no CIBIL file, income that swings week to week — so banks reject them and predatory apps fill the gap. GigScore builds a transparent, explainable score straight from income and activity patterns instead.</p>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="grid">
+    <div class="card gauge-card">
+      <h2>Trust Meter</h2>
+      <svg id="gauge" width="240" height="150" viewBox="0 0 240 150"></svg>
+      <div class="score-num" id="scoreNum">—</div>
+      <div class="score-range"><span>300</span><span>900</span></div>
+      <div class="band-pill" id="bandPill">—</div>
+
+      <div class="loan-panel">
+        <div class="loan-row"><span>Suggested rate</span><b id="rateOut">—</b></div>
+        <div class="loan-row"><span>Max loan amount</span><b id="loanOut">—</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Score breakdown</h2>
+      <div id="factors"></div>
+    </div>
+  </div>
+
+  <div class="card chart-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <h2 style="margin-bottom:0;">26-week income history</h2>
+      <span class="subtitle" style="font-size:12.5px;margin:0;">Edit the last 6 weeks below and recalculate — see the score respond live</span>
+    </div>
+    <svg id="chart" width="100%" height="180" viewBox="0 0 1000 180" preserveAspectRatio="none"></svg>
+
+    <div id="editRow" class="edit-row"></div>
+    <div style="margin-top:14px;display:flex;gap:10px;">
+      <button class="primary" onclick="recalculateFromEdits()">Recalculate score</button>
+      <button class="secondary" onclick="render(currentArchetype)">Reset to original</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Fake loan app checker</h2>
+    <p class="subtitle" style="margin-bottom:14px;">RBI rules require every lending app to be traceable to a registered bank or NBFC. Type a lender name to check it against a reference list of verified lenders — the checker also catches typosquatted names (e.g. "Kred1tBee").</p>
+    <div class="checker-row">
+      <input type="text" id="lenderInput" placeholder="e.g. KreditBee, or a name you're unsure about">
+      <button class="primary" onclick="runLenderCheck()">Check lender</button>
+    </div>
+    <div class="flags">
+      <label class="flag-label"><input type="checkbox" id="f_upfrontFee"> Asked for an upfront fee</label>
+      <label class="flag-label"><input type="checkbox" id="f_noPhysicalAddress"> No verifiable address</label>
+      <label class="flag-label"><input type="checkbox" id="f_excessivePermissions"> Wants contacts/gallery access</label>
+      <label class="flag-label"><input type="checkbox" id="f_noRegisteredPartner"> No bank/NBFC partner named</label>
+      <label class="flag-label"><input type="checkbox" id="f_pressureTactics"> Pressuring you to act fast</label>
+    </div>
+    <div class="verdict" id="verdictBox"></div>
+  </div>
+
+  <footer>
+    <p><b>What's real here:</b> the scoring math (coefficient of variation, linear regression, weighted moving averages, streak detection) and the Levenshtein-based fraud checker are genuine algorithms running on generated data — nothing is hardcoded per profile.</p>
+    <p><b>What's simulated:</b> the income/activity data itself. A production version would plug into RBI's Account Aggregator framework with the worker's consent instead of synthetic numbers, and the verified-lender list would pull live from RBI's CIMS registry.</p>
+  </footer>
+</div>
+
+<script>
+// ================= Scoring engine (ported from engine.js) =================
+function mulberry32(seed){return function(){seed|=0;seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
+
+function generateProfile(archetype, seed){
+  const rand = mulberry32(seed);
+  const weeks = 26;
+  const income=[], activeHours=[], billsOnTime=[];
+  let base, trendPerWeek, noise;
+  if(archetype==='stable'){base=9000;trendPerWeek=5;noise=0.06;}
+  else if(archetype==='growing'){base=6500;trendPerWeek=90;noise=0.10;}
+  else if(archetype==='declining'){base=11000;trendPerWeek=-110;noise=0.12;}
+  else {base=8000;trendPerWeek=0;noise=0.45;}
+
+  for(let w=0;w<weeks;w++){
+    const trendValue = base + trendPerWeek*w;
+    const noisyValue = trendValue * (1 + (rand()-0.5)*2*noise);
+    income.push(Math.max(500, Math.round(noisyValue)));
+    const hoursBase = archetype==='declining'?42:archetype==='growing'?46:48;
+    activeHours.push(Math.max(10, Math.round(hoursBase + (rand()-0.5)*(archetype==='erratic'?30:10))));
+    const onTimeProb = archetype==='erratic'?0.6:archetype==='declining'?0.72:0.9;
+    billsOnTime.push(rand()<onTimeProb);
+  }
+  return {archetype, income, activeHours, billsOnTime};
+}
+
+function mean(arr){return arr.reduce((a,b)=>a+b,0)/arr.length;}
+function stdDev(arr){const m=mean(arr);return Math.sqrt(arr.reduce((a,b)=>a+(b-m)**2,0)/arr.length);}
+
+function incomeStabilityScore(income){
+  const cv = stdDev(income)/mean(income);
+  const clamped = Math.min(cv,1);
+  return {score:Math.round((1-clamped)*100), cv:Number(cv.toFixed(3))};
+}
+function incomeTrendScore(income){
+  const n=income.length, xs=Array.from({length:n},(_,i)=>i);
+  const xMean=mean(xs), yMean=mean(income);
+  let num=0, den=0;
+  for(let i=0;i<n;i++){num+=(xs[i]-xMean)*(income[i]-yMean); den+=(xs[i]-xMean)**2;}
+  const slope = num/den;
+  const relativeSlope = slope/yMean;
+  const score = Math.round(Math.min(1,Math.max(0,(relativeSlope+0.01)/0.02))*100);
+  return {score, slope:Number(slope.toFixed(2))};
+}
+function activityScore(activeHours){
+  const n=activeHours.length;
+  let weightedSum=0, weightTotal=0;
+  for(let i=0;i<n;i++){const weight=i+1; weightedSum+=activeHours[i]*weight; weightTotal+=weight;}
+  const weightedAvgHours = weightedSum/weightTotal;
+  const cv = stdDev(activeHours)/mean(activeHours);
+  const consistencyPenalty = Math.min(cv,1);
+  const hoursComponent = Math.min(1, weightedAvgHours/50);
+  const score = Math.round(((hoursComponent*0.7)+((1-consistencyPenalty)*0.3))*100);
+  return {score, weightedAvgHours: Math.round(weightedAvgHours)};
+}
+function punctualityScore(billsOnTime){
+  let currentStreak=0;
+  for(let i=billsOnTime.length-1;i>=0;i--){if(billsOnTime[i])currentStreak++; else break;}
+  let longestStreak=0, running=0;
+  for(const paid of billsOnTime){running=paid?running+1:0; longestStreak=Math.max(longestStreak,running);}
+  const onTimeRate = billsOnTime.filter(Boolean).length/billsOnTime.length;
+  const score = Math.round(Math.min(1,(currentStreak/12)*0.6 + onTimeRate*0.4)*100);
+  return {score, currentStreak, longestStreak, onTimeRate:Number(onTimeRate.toFixed(2))};
+}
+
+const WEIGHTS = {stability:0.30, trend:0.20, activity:0.25, punctuality:0.25};
+
+function computeGigScore(profile){
+  const stability = incomeStabilityScore(profile.income);
+  const trend = incomeTrendScore(profile.income);
+  const activity = activityScore(profile.activeHours);
+  const punctuality = punctualityScore(profile.billsOnTime);
+
+  const weightedPct = stability.score*WEIGHTS.stability + trend.score*WEIGHTS.trend + activity.score*WEIGHTS.activity + punctuality.score*WEIGHTS.punctuality;
+  const gigScore = Math.round(300 + (weightedPct/100)*600);
+
+  const factors = [
+    {name:'Income stability', weight:WEIGHTS.stability, raw:stability.score, detail:`Income varies ${(stability.cv*100).toFixed(0)}% week to week`},
+    {name:'Income trend', weight:WEIGHTS.trend, raw:trend.score, detail:`Income changing by ~₹${trend.slope}/week`},
+    {name:'Activity consistency', weight:WEIGHTS.activity, raw:activity.score, detail:`Averaging ${activity.weightedAvgHours} active hrs/week (recent weeks weighted more)`},
+    {name:'Payment punctuality', weight:WEIGHTS.punctuality, raw:punctuality.score, detail:`${punctuality.currentStreak}-payment current on-time streak, ${(punctuality.onTimeRate*100).toFixed(0)}% overall on-time`},
+  ];
+
+  let band, rate, maxLoan;
+  if(gigScore>=750){band='Prime'; rate='11-13% APR'; maxLoan=150000;}
+  else if(gigScore>=650){band='Near-prime'; rate='14-18% APR'; maxLoan=80000;}
+  else if(gigScore>=550){band='Sub-prime'; rate='19-24% APR'; maxLoan=35000;}
+  else {band='High-risk'; rate='Manual review required'; maxLoan=10000;}
+
+  return {gigScore, band, rate, maxLoan, factors};
+}
+
+// ================= Lender checker (ported from lenderCheck.js) =================
+const VERIFIED_LENDERS = ['KreditBee','MoneyTap','CASHe','PaySense','EarlySalary','Fibe','Navi','mPokket','Aye Finance','Kaleidofin','Lendingkart','IndiaLends','Bajaj Finserv','HDFC Bank','ICICI Bank','Axis Bank'];
+
+function levenshtein(a,b){
+  a=a.toLowerCase(); b=b.toLowerCase();
+  const m=a.length, n=b.length;
+  const dp=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=0;i<=m;i++)dp[i][0]=i;
+  for(let j=0;j<=n;j++)dp[0][j]=j;
+  for(let i=1;i<=m;i++){
+    for(let j=1;j<=n;j++){
+      const cost = a[i-1]===b[j-1]?0:1;
+      dp[i][j]=Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1]+cost);
+    }
+  }
+  return dp[m][n];
+}
+
+function checkLenderName(inputName, redFlags={}){
+  const name = inputName.trim();
+  if(!name) return null;
+  const exact = VERIFIED_LENDERS.find(l=>l.toLowerCase()===name.toLowerCase());
+  let closest=null, closestDist=Infinity;
+  for(const lender of VERIFIED_LENDERS){
+    const dist = levenshtein(name, lender);
+    if(dist<closestDist){closestDist=dist; closest=lender;}
+  }
+  let verdict, reason;
+  if(exact){verdict='verified'; reason=`"${name}" matches a registered lender in our reference list.`;}
+  else if(closestDist>0 && closestDist<=2 && closest.toLowerCase()!==name.toLowerCase()){
+    verdict='suspicious'; reason=`"${name}" is suspiciously close to the registered lender "${closest}" (edit distance ${closestDist}) — possible typosquatting.`;
+  } else {
+    verdict='unverified'; reason=`"${name}" was not found in our reference list of RBI-linked lenders. Verify it on RBI's CIMS portal before sharing any data or paying fees.`;
+  }
+  const flagWeights = {upfrontFee:30, noPhysicalAddress:20, excessivePermissions:25, noRegisteredPartner:25, pressureTactics:20};
+  let riskPoints=0; const triggered=[];
+  for(const [flag,weight] of Object.entries(flagWeights)){ if(redFlags[flag]){riskPoints+=weight; triggered.push(flag);} }
+  if(verdict==='suspicious') riskPoints+=30;
+  if(verdict==='unverified') riskPoints+=15;
+  const riskLevel = riskPoints>=50?'high':riskPoints>=20?'medium':'low';
+  return {name, verdict, reason, closest, closestDist, riskPoints, riskLevel, triggered};
+}
+
+// ================= UI wiring =================
+const ARCHETYPES = [
+  {key:'stable', label:'Stable — auto driver'},
+  {key:'growing', label:'Growing — new delivery partner'},
+  {key:'declining', label:'Declining — losing platform hours'},
+  {key:'erratic', label:'Erratic — seasonal freelancer'},
+];
+
+let currentProfile = null, currentResult = null, currentArchetype = 'stable';
+
+function polarToXY(cx,cy,r,angleDeg){
+  const rad = (angleDeg-180)*Math.PI/180;
+  return {x: cx + r*Math.cos(rad), y: cy + r*Math.sin(rad)};
+}
+
+function drawGauge(score){
+  const svg = document.getElementById('gauge');
+  const cx=120, cy=130, r=100;
+  const minScore=300, maxScore=900;
+  const pct = Math.min(1, Math.max(0, (score-minScore)/(maxScore-minScore)));
+  const sweepAngle = pct*180; // 0-180 across the semicircle
+
+  const segments = [
+    {from:0, to:60, color:'#D2564B'},
+    {from:60, to:100, color:'#E8A33D'},
+    {from:100, to:140, color:'#E8A33D'},
+    {from:140, to:180, color:'#3AA07E'},
+  ];
+
+  let arcs = '';
+  segments.forEach(seg=>{
+    const p1 = polarToXY(cx,cy,r,seg.from);
+    const p2 = polarToXY(cx,cy,r,seg.to);
+    const largeArc = (seg.to-seg.from)>180?1:0;
+    arcs += `<path d="M ${p1.x} ${p1.y} A ${r} ${r} 0 ${largeArc} 1 ${p2.x} ${p2.y}" stroke="${seg.color}" stroke-width="14" fill="none" stroke-linecap="round" opacity="0.85"/>`;
+  });
+
+  const needleTip = polarToXY(cx,cy,r-18,sweepAngle);
+
+  svg.innerHTML = `
+    ${arcs}
+    <circle cx="${cx}" cy="${cy}" r="6" fill="#EDEAE3"/>
+    <line x1="${cx}" y1="${cy}" x2="${needleTip.x}" y2="${needleTip.y}" stroke="#EDEAE3" stroke-width="3" stroke-linecap="round"/>
+  `;
+}
+
+function updateScoreDisplay(profile, result){
+  drawGauge(result.gigScore);
+  document.getElementById('scoreNum').textContent = result.gigScore;
+  const bandClass = 'band-'+result.band.replace(' ','-');
+  const pill = document.getElementById('bandPill');
+  pill.textContent = result.band;
+  pill.className = 'band-pill '+bandClass;
+  document.getElementById('rateOut').textContent = result.rate;
+  document.getElementById('loanOut').textContent = '₹'+result.maxLoan.toLocaleString('en-IN');
+
+  const factorsEl = document.getElementById('factors');
+  factorsEl.innerHTML = result.factors.map(f => `
+    <div class="factor">
+      <div class="factor-top">
+        <span class="factor-name">${f.name} <span style="color:var(--muted);font-weight:400;">(${Math.round(f.weight*100)}% weight)</span></span>
+        <span class="factor-score">${f.raw}/100</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${f.raw}%"></div></div>
+      <div class="factor-detail">${f.detail}</div>
+    </div>
+  `).join('');
+
+  drawChart(profile.income);
+}
+
+function renderEditFields(profile){
+  const editEl = document.getElementById('editRow');
+  const n = profile.income.length;
+  const lastSix = profile.income.slice(n-6);
+  editEl.innerHTML = lastSix.map((val,i) => {
+    const weekNum = n-6+i+1;
+    return `
+      <div class="edit-field">
+        <label>Week ${weekNum}</label>
+        <input type="number" id="edit_week_${i}" value="${val}" min="0" step="100">
+      </div>
+    `;
+  }).join('');
+}
+
+function render(archetypeKey){
+  currentArchetype = archetypeKey;
+  currentProfile = generateProfile(archetypeKey, archetypeKey.length*99991 + 7);
+  currentResult = computeGigScore(currentProfile);
+
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.key===archetypeKey));
+
+  updateScoreDisplay(currentProfile, currentResult);
+  renderEditFields(currentProfile);
+}
+
+function recalculateFromEdits(){
+  const n = currentProfile.income.length;
+  for(let i=0;i<6;i++){
+    const input = document.getElementById('edit_week_'+i);
+    const val = Number(input.value);
+    if(!isNaN(val) && val>=0){
+      currentProfile.income[n-6+i] = val;
+    }
+  }
+  currentResult = computeGigScore(currentProfile);
+  updateScoreDisplay(currentProfile, currentResult);
+}
+
+function drawChart(income){
+  const svg = document.getElementById('chart');
+  const w=1000, h=180, pad=30;
+  const max = Math.max(...income), min = Math.min(...income);
+  const range = max-min || 1;
+  const pts = income.map((v,i)=>{
+    const x = pad + (i/(income.length-1))*(w-2*pad);
+    const y = h-pad - ((v-min)/range)*(h-2*pad);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const line = pts.join(' ');
+  const area = `${pad},${h-pad} ${line} ${w-pad},${h-pad}`;
+
+  svg.innerHTML = `
+    <polyline points="${area}" fill="rgba(232,163,61,0.12)" stroke="none"/>
+    <polyline points="${line}" fill="none" stroke="#E8A33D" stroke-width="2.5"/>
+    <text x="${pad}" y="14" font-size="11">₹${max.toLocaleString('en-IN')}</text>
+    <text x="${pad}" y="${h-14}" font-size="11">₹${min.toLocaleString('en-IN')}</text>
+    <text x="${w-pad}" y="${h-6}" font-size="11" text-anchor="end">week 26</text>
+    <text x="${pad}" y="${h-6}" font-size="11">week 1</text>
+  `;
+}
+
+function runLenderCheck(){
+  const name = document.getElementById('lenderInput').value;
+  const flags = {
+    upfrontFee: document.getElementById('f_upfrontFee').checked,
+    noPhysicalAddress: document.getElementById('f_noPhysicalAddress').checked,
+    excessivePermissions: document.getElementById('f_excessivePermissions').checked,
+    noRegisteredPartner: document.getElementById('f_noRegisteredPartner').checked,
+    pressureTactics: document.getElementById('f_pressureTactics').checked,
+  };
+  const result = checkLenderName(name, flags);
+  const box = document.getElementById('verdictBox');
+  if(!result){ box.classList.remove('show'); return; }
+
+  box.className = 'verdict show verdict-'+result.verdict;
+  box.innerHTML = `
+    <div class="verdict-title">${result.verdict}
+      <span class="risk-tag risk-${result.riskLevel}">${result.riskLevel} risk · ${result.riskPoints} pts</span>
+    </div>
+    <div>${result.reason}</div>
+  `;
+}
+
+// build tabs
+const tabsEl = document.getElementById('tabs');
+tabsEl.innerHTML = ARCHETYPES.map(a => `<div class="tab" data-key="${a.key}" onclick="render('${a.key}')">${a.label}</div>`).join('');
+
+render('stable');
+</script>
+</body>
+</html>
